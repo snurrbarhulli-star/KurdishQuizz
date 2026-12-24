@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KurdishQuiz — یاریا پسیاران ب بادینی</title>
+  <style>
+    :root {
+      --bg: #070b0a; --surface: #111816; --surface-2: #17211e;
+      --border: rgba(255,255,255,.12); --text: #f3f6f5; --muted: #9aa7a2;
+      --accent: #10b981; --accent-2: #34d399; --danger: #ef4444;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100dvh; direction: rtl; text-align: right;
+      background: radial-gradient(circle at top, #10251e 0%, var(--bg) 60%);
+      color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+    .app {
+      width: 100%; max-width: 490px; min-height: 100dvh; margin: 0 auto;
+      padding: 18px 16px 26px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+      padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: 26px; }
+    h1 span { color: var(--accent-2); }
+    .pill {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--accent-2);
+    }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .tab, .btn {
+      border: 1px solid var(--border); border-radius: 12px; padding: 11px 13px;
+      background: var(--surface-2); color: var(--text); font-weight: 700; cursor: pointer; font-family: inherit;
+    }
+    .tab.active { border-color: var(--accent-2); color: var(--accent-2); background: rgba(16,185,129,.16); }
+    .btn.accent { background: var(--accent); color: #04130d; border-color: transparent; }
+    .btn.ok { background: rgba(16,185,129,.2); border-color: var(--accent-2); color: #6ee7b7; }
+    .btn.no { background: rgba(239,68,68,.2); border-color: var(--danger); color: #fca5a5; }
+    .mode-btn {
+      width: 100%; border: 1px solid var(--border); border-radius: 18px; padding: 15px;
+      background: var(--surface); color: var(--text); display: flex; align-items: center;
+      justify-content: space-between; cursor: pointer; text-align: right; font-family: inherit;
+    }
+    .mode-btn.primary { background: linear-gradient(135deg, #10b981, #059669); color: #04130d; border-color: transparent; }
+    input[type="email"], input[type="password"], input[type="text"] {
+      width: 100%; border-radius: 12px; border: 1px solid var(--border);
+      background: #0b110f; color: var(--text); padding: 12px 14px; font-size: 14px; font-family: inherit; outline: none;
+    }
+    .avatar-row { display: flex; align-items: center; gap: 12px; }
+    .avatar-box {
+      width: 58px; height: 58px; border-radius: 16px; overflow: hidden;
+      background: #0b110f; border: 1px solid var(--border); display: grid; place-items: center; font-size: 22px;
+    }
+    .avatar-box img { width: 100%; height: 100%; object-fit: cover; }
+    .row-box { padding: 11px 12px; border-radius: 12px; background: #0b110f; border: 1px solid var(--border); }
+    .msg { font-size: 13px; color: var(--accent-2); min-height: 16px; }
+    .err { font-size: 13px; color: #fca5a5; min-height: 16px; }
+    .footer {
+      text-align: center; padding: 12px; border-radius: 14px;
+      background: rgba(255,255,255,.04); border: 1px solid var(--border); font-size: 13px; color: var(--muted);
+    }
+    .footer strong { color: var(--text); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main>
+      <section id="screen-auth" class="card">
+        <h1>Kurdish<span>Quiz</span></h1>
+        <div class="tabs">
+          <button id="tab-signup" class="tab active" type="button" onclick="setAuthMode('signup')">چێکرنا هەژمارێ</button>
+          <button id="tab-login" class="tab" type="button" onclick="setAuthMode('login')">چوونا ژوورێ</button>
+        </div>
+        <div id="step-creds" class="stack">
+          <input id="email" type="email" placeholder="جیمێلێ تە (example@gmail.com)" />
+          <input id="password" type="password" placeholder="ژمارا نهێنی (کێمتر نەبیت ژ ٦)" />
+          <button id="btn-send" class="btn accent" type="button" onclick="requestOtp()">چێکرن و هنارتنا کۆدی</button>
+        </div>
+        <div id="step-otp" class="stack hidden">
+          <div class="row-box" style="font-size:13px;color:var(--muted);">
+            کۆدێ ٦-ژماری بۆ <strong id="otp-email" style="color:var(--text);"></strong> هاتە هنارتن؛ ل ناڤ Gmail بپشکنە.
+          </div>
+          <input id="otp-code" type="text" maxlength="6" placeholder="کۆدێ ٦-ژماری بنڤیسە" />
+          <button class="btn accent" type="button" onclick="verifyAndEnter()">پشتڕاستکرن و چوونە ژوور</button>
+          <button class="btn" type="button" onclick="requestOtp()">هنارتنەوەی کۆدی</button>
+        </div>
+        <div class="msg" id="auth-msg"></div>
+        <div class="err" id="auth-err"></div>
+      </section>
+
+      <section id="screen-home" class="stack hidden">
+        <div class="topbar">
+          <span class="pill" id="home-badge">پڕۆفایل</span>
+          <button class="btn" type="button" onclick="openProfile()">پڕۆفایل</button>
+        </div>
+        <button class="mode-btn primary" type="button" onclick="show('screen-create')">
+          <div><strong>چێکرنا ژوورێ</strong><div style="font-size:12px;">٣٠ چرکە • دیوارێ ٢٥ کەسان • Host +5</div></div>
+          <span>‹</span>
+        </button>
+        <button class="mode-btn" type="button" onclick="show('screen-join')">
+          <div><strong>چوونە ژوورێ</strong><div style="font-size:12px;color:var(--muted);">ب کۆدێ ژوورێ بچۆ ناڤ یاریێ</div></div>
+          <span>‹</span>
+        </button>
+        <button class="mode-btn" type="button" onclick="startSolo()">
+          <div><strong>یاریا ب تنێ</strong><div style="font-size:12px;color:var(--muted);">٢٥ چرکە بۆ هەر پسیارەکێ</div></div>
+          <span>‹</span>
+        </button>
+      </section>
+
+      <section id="screen-profile" class="card hidden">
+        <div class="topbar"><strong>پڕۆفایل</strong><button class="btn" type="button" onclick="show('screen-home')">زڤرین</button></div>
+        <div class="avatar-row">
+          <div class="avatar-box" id="p-avatar">👤</div>
+          <div>
+            <div id="p-user" style="font-weight:700;color:var(--accent-2);"></div>
+            <div id="p-meta" style="font-size:12px;color:var(--muted);"></div>
+          </div>
+        </div>
+        <div class="topbar">
+          <label class="btn" style="cursor:pointer;">دانانا وێنەی<input type="file" accept="image/*" style="display:none;" onchange="uploadAvatar(event)" /></label>
+          <button class="btn no" type="button" onclick="logout()">دەرکەتن</button>
+        </div>
+        <div class="row-box stack">
+          <div class="tabs">
+            <button id="tab-following" class="tab active" type="button" onclick="switchFollow('following')">Following</button>
+            <button id="tab-followers" class="tab" type="button" onclick="switchFollow('followers')">Followers</button>
+          </div>
+          <div class="topbar">
+            <input id="follow-input" type="text" placeholder="username-ێ هەڤالی..." style="flex:1;" />
+            <button class="btn accent" type="button" onclick="addFollow()">Follow</button>
+          </div>
+          <div id="follow-list" class="stack"></div>
+        </div>
+      </section>
+
+      <section id="screen-create" class="card hidden">
+        <div class="topbar"><strong>چێکرنا ژوورێ</strong><button class="btn" type="button" onclick="show('screen-home')">زڤرین</button></div>
+        <label class="row-box topbar" style="cursor:pointer;">
+          <span>لێدەرێ درست و نەدرست</span>
+          <input id="toggle-tf" type="checkbox" checked />
+        </label>
+        <button class="btn accent" type="button" onclick="createRoom()">چێکرنا ژوورێ</button>
+        <div id="create-box" class="row-box stack hidden">
+          <div class="topbar"><span>کۆد: <strong id="created-code" style="color:var(--accent-2);"></strong></span><button class="btn accent" type="button" onclick="startRoom()">دەستپێکرن</button></div>
+          <div id="created-players" style="font-size:13px;color:var(--muted);"></div>
+        </div>
+      </section>
+
+      <section id="screen-join" class="card hidden">
+        <div class="topbar"><strong>چوونە ژوورێ</strong><button class="btn" type="button" onclick="show('screen-home')">زڤرین</button></div>
+        <input id="join-code" type="text" maxlength="6" placeholder="کۆدێ ژوورێ" style="text-transform:uppercase;" />
+        <div class="err" id="join-err"></div>
+        <button class="btn accent" type="button" onclick="joinRoom()">چوونە ژوور</button>
+        <div id="joined-players" style="font-size:13px;color:var(--muted);"></div>
+      </section>
+
+      <section id="screen-game" class="card hidden">
+        <div class="topbar">
+          <span id="g-counter" class="pill">پسیار ١</span>
+          <span id="g-score" class="pill">خاڵ: ٠</span>
+          <span id="g-timer" class="pill">٣٠چ</span>
+        </div>
+        <div id="g-question" style="font-size:18px;font-weight:700;line-height:1.7;"></div>
+        <div id="answer-area" class="stack">
+          <input id="g-input" type="text" placeholder="بەرسڤا خۆ بنڤیسە..." />
+          <div class="topbar">
+            <button class="btn accent" type="button" style="flex:1;" onclick="sendAnswer()">هنارتن</button>
+            <button class="btn" type="button" onclick="skipQ()">دەربازبوون</button>
+          </div>
+        </div>
+        <div id="wall-area" class="stack hidden">
+          <div class="topbar"><strong>بەرسڤێن ژوورێ</strong><span id="wall-count" class="pill">٠ / ٢٥</span></div>
+          <div id="wall-list" class="stack"></div>
+          <button id="btn-next-q" class="btn accent hidden" type="button" onclick="nextOnlineQ()">پسیارا پاشتر</button>
+        </div>
+      </section>
+    </main>
+    <footer class="footer">چێکریە ژ لایێ <strong>snur.jihad</strong></footer>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
+    import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const functions = getFunctions(app);
+    const db = getFirestore(app);
+    const sendOtpEmail = httpsCallable(functions, "sendOtpEmail");
+    const verifyOtpEmail = httpsCallable(functions, "verifyOtpEmail");
+
+    const QUESTIONS = [
+      { type: "mcq", q: "پایتەختێ هەرێما کوردستانێ کیژ باژێرە؟" },
+      { type: "tf", q: "یارییا تەپاپێ ژ ١١ یاریزانان بۆ هەر تیمەکێ پێک دهێت." },
+      { type: "mcq", q: "کیژ توخمێ کیمیایی ب هێمایا Au دهێتە ناسین؟" }
+    ];
+
+    const channel = "BroadcastChannel" in window ? new BroadcastChannel("kurdishquiz_live") : null;
+    let authMode = "signup", pendingCreds = null, profile = null;
+    let mode = "solo", isHost = false, roomCode = "", players = [], deck = [], qIndex = 0, timer = null, left = 30, submissions = [], followTab = "following";
+
+    const screens = ["screen-auth","screen-home","screen-profile","screen-create","screen-join","screen-game"];
+    window.show = (id) => screens.forEach((s) => document.getElementById(s).classList.toggle("hidden", s !== id));
+
+    window.setAuthMode = (m) => {
+      authMode = m;
+      document.getElementById("tab-signup").classList.toggle("active", m === "signup");
+      document.getElementById("tab-login").classList.toggle("active", m === "login");
+      document.getElementById("btn-send").textContent = m === "signup" ? "چێکرن و هنارتنا کۆدی" : "چوون و هنارتنا کۆدی";
+      document.getElementById("auth-err").textContent = "";
+      document.getElementById("auth-msg").textContent = "";
+    };
+
+    window.requestOtp = async () => {
+      const email = document.getElementById("email").value.trim().toLowerCase();
+      const password = document.getElementById("password").value;
+      const err = document.getElementById("auth-err");
+      const msg = document.getElementById("auth-msg");
+      err.textContent = ""; msg.textContent = "";
+      if (!email.includes("@") || password.length < 6) { err.textContent = "جیمێل و پاسۆردەکێ دروست بنڤیسە."; return; }
+      try {
+        await sendOtpEmail({ email });
+        pendingCreds = { email, password };
+        document.getElementById("otp-email").textContent = email;
+        document.getElementById("step-creds").classList.add("hidden");
+        document.getElementById("step-otp").classList.remove("hidden");
+        msg.textContent = "کۆد بۆ جیمێلێ تە هاتە هنارتن.";
+      } catch (e) {
+        err.textContent = e?.message || "هنارتنا کۆدی سەرکەفتی نەبوو.";
+      }
+    };
+
+    window.verifyAndEnter = async () => {
+      const code = document.getElementById("otp-code").value.trim();
+      const err = document.getElementById("auth-err");
+      err.textContent = "";
+      if (!pendingCreds || code.length !== 6) { err.textContent = "کۆدێ ٦-ژماری بنڤیسە."; return; }
+      try {
+        const res = await verifyOtpEmail({ email: pendingCreds.email, code });
+        if (!res.data?.verified) { err.textContent = "کۆد نەدرستە."; return; }
+        const cred = authMode === "signup"
+          ? await createUserWithEmailAndPassword(auth, pendingCreds.email, pendingCreds.password)
+          : await signInWithEmailAndPassword(auth, pendingCreds.email, pendingCreds.password);
+        const ref = doc(db, "users", cred.user.uid);
+        const snap = await getDoc(ref);
+        if (!snap.exists()) {
+          await setDoc(ref, {
+            email: pendingCreds.email,
+            username: "gmail_" + Math.floor(1000 + Math.random() * 9000),
+            score: 0, photo: "", following: [], followers: [],
+            createdAt: serverTimestamp()
+          }, { merge: true });
+        }
+        pendingCreds = null;
+      } catch (e) {
+        err.textContent = e?.message || "پشتڕاستکرن سەرکەفتی نەبوو.";
+      }
+    };
+
+    window.logout = async () => { await signOut(auth); };
+
+    async function loadProfile(user) {
+      const snap = await getDoc(doc(db, "users", user.uid));
+      const data = snap.exists() ? snap.data() : {};
+      profile = { uid: user.uid, email: user.email || "", username: data.username || ("gmail_" + user.uid.slice(0,4)), score: data.score || 0, photo: data.photo || "", following: data.following || [], followers: data.followers || [] };
+      syncProfileUI();
+      show("screen-home");
+    }
+
+    function syncProfileUI() {
+      if (!profile) return;
+      document.getElementById("home-badge").textContent = `${profile.username} • خاڵ: ${profile.score}`;
+      document.getElementById("p-user").textContent = profile.username;
+      document.getElementById("p-meta").textContent = `${profile.email} • خاڵ: ${profile.score}`;
+      document.getElementById("p-avatar").innerHTML = profile.photo ? `<img src="${profile.photo}" alt="avatar" />` : "👤";
+      renderFollow();
+    }
+
+    window.openProfile = () => { syncProfileUI(); show("screen-profile"); };
+    window.uploadAvatar = (e) => {
+      const f = e.target.files?.[0]; if (!f || !profile) return;
+      const r = new FileReader();
+      r.onload = async () => {
+        profile.photo = String(r.result || "");
+        await setDoc(doc(db, "users", profile.uid), { photo: profile.photo }, { merge: true });
+        syncProfileUI();
+      };
+      r.readAsDataURL(f);
+    };
+    window.switchFollow = (t) => { followTab = t; renderFollow(); };
+    window.addFollow = async () => {
+      const v = document.getElementById("follow-input").value.trim();
+      if (!v || v === profile.username) return;
+      profile.following = Array.from(new Set([...profile.following, v]));
+      await setDoc(doc(db, "users", profile.uid), { following: profile.following }, { merge: true });
+      document.getElementById("follow-input").value = "";
+      renderFollow();
+    };
+    function renderFollow() {
+      if (!profile) return;
+      document.getElementById("tab-following").classList.toggle("active", followTab === "following");
+      document.getElementById("tab-followers").classList.toggle("active", followTab === "followers");
+      const items = followTab === "following" ? profile.following : profile.followers;
+      const list = document.getElementById("follow-list");
+      list.innerHTML = items.length ? "" : `<div style="font-size:12px;color:var(--muted);">هیچ هەڤالەک نینە.</div>`;
+      items.forEach((u) => { const d = document.createElement("div"); d.className = "row-box"; d.textContent = u; list.appendChild(d); });
+    }
+
+    window.createRoom = () => {
+      isHost = true; mode = "online";
+      roomCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+      players = [{ username: profile.username, roomScore: 0 }];
+      document.getElementById("create-box").classList.remove("hidden");
+      document.getElementById("created-code").textContent = roomCode;
+      document.getElementById("created-players").textContent = "بەشدار: " + players.map((p) => p.username).join("، ");
+      channel?.postMessage({ type: "sync", code: roomCode, players });
+    };
+    window.joinRoom = () => {
+      const code = document.getElementById("join-code").value.trim().toUpperCase();
+      const err = document.getElementById("join-err");
+      if (!code) { err.textContent = "کۆدی بنڤیسە."; return; }
+      err.textContent = ""; roomCode = code; isHost = false; mode = "online";
+      players = [{ username: profile.username, roomScore: 0 }];
+      document.getElementById("joined-players").textContent = "چوویە ناڤ ژوورا " + code;
+      channel?.postMessage({ type: "join", code: roomCode, player: profile.username });
+    };
+    window.startRoom = () => {
+      const incTF = document.getElementById("toggle-tf").checked;
+      deck = QUESTIONS.filter((q) => incTF || q.type !== "tf"); qIndex = 0;
+      channel?.postMessage({ type: "start", code: roomCode, deck });
+      startQuestion(30);
+    };
+    window.startSolo = () => { mode = "solo"; isHost = false; deck = [...QUESTIONS]; qIndex = 0; startQuestion(25); };
+
+    function startQuestion(sec) {
+      clearInterval(timer); left = sec; submissions = []; show("screen-game");
+      document.getElementById("wall-area").classList.add("hidden");
+      document.getElementById("answer-area").classList.remove("hidden");
+      document.getElementById("g-input").value = ""; document.getElementById("g-input").disabled = false;
+      document.getElementById("g-counter").textContent = `پسیار ${qIndex + 1}/${deck.length}`;
+      const me = players.find((p) => p.username === profile.username);
+      document.getElementById("g-score").textContent = `خاڵ: ${mode === "solo" ? profile.score : (me?.roomScore || 0)}`;
+      document.getElementById("g-question").textContent = deck[qIndex].q;
+      document.getElementById("g-timer").textContent = `${left}چ`;
+      timer = setInterval(() => {
+        left -= 1; document.getElementById("g-timer").textContent = `${Math.max(0, left)}چ`;
+        if (left <= 0) { clearInterval(timer); mode === "solo" ? skipQ() : renderWall(); }
+      }, 1000);
+    }
+
+    window.sendAnswer = () => {
+      const ans = document.getElementById("g-input").value.trim(); if (!ans) return;
+      document.getElementById("g-input").disabled = true;
+      if (mode === "solo") { skipQ(); }
+      else { const entry = { username: profile.username, answer: ans, graded: false }; submissions.push(entry); channel?.postMessage({ type: "answer", code: roomCode, entry }); renderWall(); }
+    };
+    window.skipQ = () => { clearInterval(timer); qIndex += 1; qIndex < deck.length ? startQuestion(mode === "solo" ? 25 : 30) : show("screen-home"); };
+
+    function renderWall() {
+      document.getElementById("answer-area").classList.add("hidden");
+      document.getElementById("wall-area").classList.remove("hidden");
+      document.getElementById("wall-count").textContent = `${submissions.length} / 25`;
+      document.getElementById("btn-next-q").classList.toggle("hidden", !isHost);
+      const list = document.getElementById("wall-list"); list.innerHTML = "";
+      submissions.forEach((s, i) => {
+        const row = document.createElement("div"); row.className = "row-box topbar";
+        row.innerHTML = `<div><strong>${s.username}:</strong> ${s.answer}</div>` + (isHost ? `<div class="topbar"><button class="btn ok" type="button" onclick="grade(${i},true)">درست (+5)</button><button class="btn no" type="button" onclick="grade(${i},false)">نەدرست</button></div>` : "");
+        list.appendChild(row);
+      });
+    }
+
+    window.grade = (i, ok) => {
+      const s = submissions[i]; if (!s || s.graded) return; s.graded = true;
+      if (ok) {
+        const p = players.find((x) => x.username === s.username);
+        if (p) p.roomScore += 5;
+        channel?.postMessage({ type: "scores", code: roomCode, players });
+      }
+    };
+    window.nextOnlineQ = () => { qIndex += 1; if (qIndex < deck.length) { channel?.postMessage({ type: "next", code: roomCode, qIndex }); startQuestion(30); } else show("screen-home"); };
+
+    channel?.addEventListener("message", (e) => {
+      const d = e.data; if (!d || d.code !== roomCode) return;
+      if (d.type === "join" && isHost && !players.some((p) => p.username === d.player)) { players.push({ username: d.player, roomScore: 0 }); document.getElementById("created-players").textContent = "بەشدار: " + players.map((p) => p.username).join("، "); }
+      if (d.type === "start") { deck = d.deck; qIndex = 0; startQuestion(30); }
+      if (d.type === "answer") { submissions.push(d.entry); renderWall(); }
+      if (d.type === "scores") { players = d.players; const me = players.find((p) => p.username === profile?.username); if (me) document.getElementById("g-score").textContent = `خاڵ: ${me.roomScore}`; }
+      if (d.type === "next" && !isHost) { qIndex = d.qIndex; startQuestion(30); }
+    });
+
+    onAuthStateChanged(auth, (user) => user ? loadProfile(user) : show("screen-auth"));
+  </script>
+</body>
+</html>
