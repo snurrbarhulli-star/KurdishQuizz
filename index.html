@@ -403,8 +403,29 @@
       if (d.type === "answer") { submissions.push(d.entry); renderWall(); }
       if (d.type === "scores") { players = d.players; const me = players.find((p) => p.username === profile?.username); if (me) document.getElementById("g-score").textContent = `خاڵ: ${me.roomScore}`; }
       if (d.type === "next" && !isHost) { qIndex = d.qIndex; startQuestion(
- 
+        });
+      <script type="module>
+ // Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
 
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyAuli30_PlWk5xMYfyVNCNJ4DvawJqaTV0",
+  authDomain: "kurdishquiz-aac08.firebaseapp.com",
+  projectId: "kurdishquiz-aac08",
+  storageBucket: "kurdishquiz-aac08.firebasestorage.app",
+  messagingSenderId: "622706113975",
+  appId: "1:622706113975:web:ed00a650d900a0d76f3c32",
+  measurementId: "G-2Y7NKRMH5P"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);     
 
         
 
