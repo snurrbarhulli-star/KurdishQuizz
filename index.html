@@ -402,9 +402,10 @@
       if (d.type === "start") { deck = d.deck; qIndex = 0; startQuestion(30); }
       if (d.type === "answer") { submissions.push(d.entry); renderWall(); }
       if (d.type === "scores") { players = d.players; const me = players.find((p) => p.username === profile?.username); if (me) document.getElementById("g-score").textContent = `خاڵ: ${me.roomScore}`; }
-      if (d.type === "next" && !isHost) { qIndex = d.qIndex; startQuestion(30); }
-    });
-
-    onAuthStateChanged(auth, (user) => user ? loadProfile(user) : show("screen-auth"));
+      if (d.type === "next" && !isHost) { qIndex = d.qIndex; startQuestion(
  
-</html>
+
+
+        
+
+                                          
